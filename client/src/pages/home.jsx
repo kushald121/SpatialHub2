@@ -30,9 +30,6 @@ const Home = () => {
         {creating ? 'Creating…' : 'Create Room'}
       </button>
       {error ? <div style={{ color: 'red' }}>{error}</div> : null}
-      <div style={{ marginTop: 12, fontSize: 14, opacity: 0.8 }}>
-        Share the URL after creation to let others join.
-      </div>
     </div>
   )
 }

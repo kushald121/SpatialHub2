@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -450,3 +451,6 @@
   background-size: 200px 100%;
   animation: shimmer 1.5s infinite;
 }
+=======
+@import "tailwindcss";
+>>>>>>> 8ef5e9f8dbb29930dfa430c6483d0092ccc3ed60
