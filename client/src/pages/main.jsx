@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from "react";
 import Circle from "../../cdn/circle";
 import ImgObj from "../../cdn/imgObj";
 import { io } from "socket.io-client";
-import { obj } from "../../cdn/map";
+import { obj } from "../../cdn/map2";
 
 const socket = io("http://localhost:3000", {
   autoConnect: true,
@@ -24,10 +24,10 @@ const Main = () => {
       x: 0,
       y: 0,
       range: {
-        xFrom: -canvas.width,
-        xTo: canvas.width,
-        yFrom: -canvas.width,
-        yTo: canvas.width,
+        xFrom: -50000,
+        xTo: 50000,
+        yFrom: -50000,
+        yTo: 50000,
       },
     };
     const speed = 5;
@@ -37,7 +37,9 @@ const Main = () => {
     const iddd = params.get("iddd");
 
     const player = new Circle(canvas.width / 2, canvas.height / 2, 20, "red");
-    const img = new ImgObj(50, 50, "/OIP.jpeg", 100, 100);
+    const img = new ImgObj(50, 50, "/maze.jpg", 700, 1000,Math.PI);
+    const img2 = new ImgObj(1000, 50, "/office.jpg", 700, 1000,Math.PI);
+
 
     const keys = {
       w: false,
@@ -124,7 +126,9 @@ const Main = () => {
       camera.y = player.initialPo.Y - canvas.height / 2;
 
       //--------------------------------drawing object-------------------------------------------------------------------------------------------------
-      img.draw(ctx, camera, false);
+      // img.draw(ctx, camera, false);
+      // img2.draw(ctx, camera, false);
+
       obj.forEach((obj) => {
         obj.draw(ctx, camera, false);
       });
