@@ -1,28 +1,20 @@
-import { Toaster } from "../components/ui/toaster.jsx";
-import { Toaster as Sonner } from "../components/ui/sonner.jsx";
-import { TooltipProvider } from "../components/ui/tooltip.jsx";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "../pages/Index.jsx";
-import NotFound from "../pages/NotFound.jsx";
 
-const queryClient = new QueryClient();
+import Home from "./pages/home";
+import Login from "./pages/login";
+import Main from "./pages/main";
+import Auth from "./pages/Auth";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-          <Route path="/videocall" element = {<VideoCall/>}/>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/main" element = {<Main/>}/>
+         <Route path = "/signup" element = {<Auth/>} />
+
         </Routes>
       </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+   );
 
 export default App;
