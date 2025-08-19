@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Avatar } from '@/components/ui/avatar'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Avatar } from '../ui/avatar.jsx'
+import { Card } from '../ui/card.jsx'
+import { Badge } from '../ui/badge.jsx'
 import { Users, Video, Mic, MicOff, VideoOff } from 'lucide-react'
 
 export const WorkspaceMap = ({ currentUser }) => {
