@@ -3,7 +3,11 @@ import Circle from "../../cdn/circle";
 import ImgObj from "../../cdn/imgObj";
 import { io } from "socket.io-client";
 import { obj } from "../../cdn/map2";
+import Globalchatbox from "../componentbydewarat/globalchatbox";
+import { useState } from "react";
+import { ToastContainer, toast } from "react-toastify";
 
+//-------------------------------------------------Socket Connection------------------------------------------------------------------------------------------
 const socket = io("http://localhost:3000", {
   autoConnect: true,
 });
@@ -12,6 +16,7 @@ const Main = () => {
   const canvasRef = useRef(null);
   const otherPlayers = useRef(new Map());
   const myIdRef = useRef(null);
+  const roomId = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -33,13 +38,12 @@ const Main = () => {
     const speed = 5;
 
     const params = new URLSearchParams(window.location.search);
-    const roomId = params.get("room");
+    roomId.current = params.get("room");
     const iddd = params.get("iddd");
 
     const player = new Circle(canvas.width / 2, canvas.height / 2, 20, "red");
-    const img = new ImgObj(50, 50, "/maze.jpg", 700, 1000,Math.PI);
-    const img2 = new ImgObj(1000, 50, "/office.jpg", 700, 1000,Math.PI);
-
+    const img = new ImgObj(50, 50, "/maze.jpg", 700, 1000, Math.PI);
+    const img2 = new ImgObj(1000, 50, "/office.jpg", 700, 1000, Math.PI);
 
     const keys = {
       w: false,
@@ -75,7 +79,8 @@ const Main = () => {
 
     socket.on("connect", () => {
       myIdRef.current = socket.id;
-      if (roomId) socket.emit("room:join", { roomId, iddd });
+      if (roomId.current)
+        socket.emit("room:join", { roomId: roomId.current, iddd });
     });
 
     socket.on("init", ({ id, players }) => {
@@ -98,6 +103,7 @@ const Main = () => {
       if (id !== myIdRef.current && !otherPlayers.current.has(id)) {
         otherPlayers.current.set(id, new Circle(x, y, 20, color || "gray"));
       }
+      toast("User Join "+id)
     });
 
     socket.on("player:move", ({ id, x, y }) => {
@@ -110,8 +116,8 @@ const Main = () => {
     });
 
     socket.on("player:leave", ({ id }) => {
-      alert("");
       otherPlayers.current.delete(id);
+      toast("User leave "+id)
     });
 
     function animation() {
@@ -147,7 +153,8 @@ const Main = () => {
         player.initialPo.Y !== lastSent.y
       ) {
         lastSent = { x: player.initialPo.X, y: player.initialPo.Y };
-        if (roomId) socket.emit("player:move", { roomId, ...lastSent });
+        if (roomId)
+          socket.emit("player:move", { roomId: roomId.current, ...lastSent });
       }
 
       requestAnimationFrame(animation);
@@ -162,11 +169,40 @@ const Main = () => {
     };
   }, []);
 
+  //-----------------------------------------------Chating Part---------------------------------------------------------------------------------------------------------
+  const [Globalmessages, setGlobalmessages] = useState([]);
+  const [isOpen, setIsOpen] = useState(false);
+
+  function sendMessage(name, message) {
+    socket.emit("chat:message", {
+      roomId: roomId.current,
+      name,
+      text: message,
+    });
+  }
+
+  useEffect(() => {
+    socket.on("chat:message", (msg) => {
+      setGlobalmessages((prev) => [...prev, msg]);
+      if (!isOpen) {
+        toast(msg.text);
+      }
+    });
+
+    return () => {
+      socket.off("chat:message");
+    };
+  }, [isOpen]);
+
   return (
     <div>
-      <canvas
-        ref={canvasRef}
-        className="bg-[#3AAE65] h-[90vh] w-[90vw] m-auto mt-2"
+      <ToastContainer />
+      <canvas ref={canvasRef} className="bg-[#3AAE65] h-[100vh] w-[100vw]" />
+      <Globalchatbox
+        messages={Globalmessages}
+        sendMessage={sendMessage}
+        isOpen={isOpen}
+        setIsOpen={setIsOpen}
       />
     </div>
   );

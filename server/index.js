@@ -63,6 +63,7 @@ app.get("/api/room", (req, res) => {
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
+  //----------------------------------------------------Room Joining---------------------------------------------------------------------------------
   socket.on("room:join", ({ roomId, iddd }) => {
     if (!roomId) return;
 
@@ -103,6 +104,7 @@ io.on("connection", (socket) => {
     socket.to(roomId).emit("player:join", newPlayer);
   });
 
+  //------------------------------------------------------Player Movement---------------------------------------------------------------------------------------------------------
   socket.on("player:move", ({ roomId, x, y }) => {
     if (!roomId || typeof x !== "number" || typeof y !== "number") return;
     const currentRoom = rooms.get(roomId);
@@ -116,7 +118,25 @@ io.on("connection", (socket) => {
     socket.to(roomId).emit("player:move", { id: socket.id, x, y });
   });
 
- socket.on("disconnect", () => {
+  //-------------------------------------------Global Chatting Code---------------------------------------------------------------------------------------
+  socket.on("chat:message", ({ roomId, text, name }) => {
+    if (!roomId || !text) return;
+
+    const currentRoom = rooms.has(roomId);
+    if (!currentRoom) return;
+
+    const chatMsg = {
+      id: socket.id,
+      name: name || "Guest",
+      text,
+    }; console.log("ooo")
+   
+
+    io.to(roomId).emit("chat:message", chatMsg);
+  });
+
+  //--------------------------------------------Player Leave-----------------------------------------------------------------------------------------------------------
+  socket.on("disconnect", () => {
     const roomId = socket.data.roomId;
     if (!roomId) return;
 
