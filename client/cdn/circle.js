@@ -3,12 +3,17 @@ constructor(x,y,r=20,color="red",coll=true,name)
 {
 this.x=x
 this.y=y
+this.vel={x:0,y:0}
 this.initialPo={X:x,Y:y}
 this.imgPo={X:x,Y:y}
 this.r=r
 this.color=color
 this.collide=coll
 this.name=name
+}
+update(){
+    this.x+=this.vel.x
+    this.y+=this.vel.y
 }
 
 draw(ctx,offSet,player=false)

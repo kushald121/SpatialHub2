@@ -2,10 +2,12 @@ import React, { useRef, useEffect } from "react";
 import Circle from "../../cdn/circle";
 import ImgObj from "../../cdn/imgObj";
 import { io } from "socket.io-client";
-import { obj } from "../../cdn/map2";
+import { obj } from "../../cdn/map3";
 import Globalchatbox from "../componentbydewarat/globalchatbox";
 import { useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
+import { distance } from "../../cdn/util";
+import { checkColl } from "../../cdn/util";
 
 //-------------------------------------------------Socket Connection------------------------------------------------------------------------------------------
 const socket = io("http://localhost:3000", {
@@ -42,7 +44,7 @@ const Main = () => {
     const iddd = params.get("iddd");
 
     const player = new Circle(canvas.width / 2, canvas.height / 2, 20, "red");
-    const img = new ImgObj(50, 50, "/maze.jpg", 700, 1000, Math.PI);
+    const img = new ImgObj(50, 50, "/map.jpg", 4000, 4000, Math.PI);
     const img2 = new ImgObj(1000, 50, "/office.jpg", 700, 1000, Math.PI);
 
     const keys = {
@@ -103,7 +105,7 @@ const Main = () => {
       if (id !== myIdRef.current && !otherPlayers.current.has(id)) {
         otherPlayers.current.set(id, new Circle(x, y, 20, color || "gray"));
       }
-      toast("User Join "+id)
+      toast("User Join " + id);
     });
 
     socket.on("player:move", ({ id, x, y }) => {
@@ -117,50 +119,84 @@ const Main = () => {
 
     socket.on("player:leave", ({ id }) => {
       otherPlayers.current.delete(id);
-      toast("User leave "+id)
+      toast("User leave " + id);
     });
 
-    function animation() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+function animation() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      if (keys.w || keys.ArrowUp) player.initialPo.Y -= speed;
-      if (keys.s || keys.ArrowDown) player.initialPo.Y += speed;
-      if (keys.a || keys.ArrowLeft) player.initialPo.X -= speed;
-      if (keys.d || keys.ArrowRight) player.initialPo.X += speed;
+  player.vel.x = 0;
+  player.vel.y = 0;
 
-      camera.x = player.initialPo.X - canvas.width / 2;
-      camera.y = player.initialPo.Y - canvas.height / 2;
+  if (keys.w || keys.ArrowUp) {
+    player.vel.y = -speed;
+  } else if (keys.s || keys.ArrowDown) {
+    player.vel.y = speed;
+  }
 
-      //--------------------------------drawing object-------------------------------------------------------------------------------------------------
-      // img.draw(ctx, camera, false);
-      // img2.draw(ctx, camera, false);
+  if (keys.a || keys.ArrowLeft) {
+    player.vel.x = -speed;
+  } else if (keys.d || keys.ArrowRight) {
+    player.vel.x = speed;
+  }
 
-      obj.forEach((obj) => {
-        obj.draw(ctx, camera, false);
-      });
+  if (player.vel.x !== 0 && player.vel.y !== 0) {
+    const factor = Math.sqrt(0.5);
+    player.vel.x *= factor;
+    player.vel.y *= factor;
+  }
 
-      //--------------------------------drawing other player-------------------------------------------------------------------------------------------------
-      for (const op of otherPlayers.current.values()) {
-        op.draw(ctx, camera, false);
-      }
+  player.initialPo.X += player.vel.x;
+  player.initialPo.Y += player.vel.y;
 
-      //--------------------------------drawing player-------------------------------------------------------------------------------------------------
-      player.draw(ctx, camera, false);
+  // --- Update camera ---
+  camera.x = player.initialPo.X - canvas.width / 2;
+  camera.y = player.initialPo.Y - canvas.height / 2;
 
-      //----------------------------------------------------------------------------------------------------------------------------------------------------------------
-      if (
-        player.initialPo.X !== lastSent.x ||
-        player.initialPo.Y !== lastSent.y
-      ) {
-        lastSent = { x: player.initialPo.X, y: player.initialPo.Y };
-        if (roomId)
-          socket.emit("player:move", { roomId: roomId.current, ...lastSent });
-      }
+  // --- Draw objects and check collisions ---
+  obj.forEach((o) => {
+    o.draw(ctx, camera, false);
 
-      requestAnimationFrame(animation);
+    checkColl(player.point(), o.point(), (v3) => {
+      // Push player away if colliding
+      player.initialPo.X += v3.x * speed;
+      player.initialPo.Y += v3.y * speed;
+      player.collide = true;
+    });
+  });
+
+  // --- Other players ---
+  for (const op of otherPlayers.current.values()) {
+    op.draw(ctx, camera, false);
+    if (distance(player.x, player.y, op.x, op.y) < 100) {
+      console.log("koi aa ya hai");
     }
+  }
 
-    animation();
+
+  //  img.draw(ctx,camera,false)
+
+  // --- Player update & draw ---
+  player.update();
+  player.draw(ctx, camera, false);
+
+
+  // --- Networking ---
+  if (
+    player.initialPo.X !== lastSent.x ||
+    player.initialPo.Y !== lastSent.y
+  ) {
+    lastSent = { x: player.initialPo.X, y: player.initialPo.Y };
+    if (roomId) {
+      socket.emit("player:move", { roomId: roomId.current, ...lastSent });
+    }
+  }
+
+  requestAnimationFrame(animation);
+}
+
+animation();
+
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);

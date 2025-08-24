@@ -1,5 +1,5 @@
 import Circle from "./circle";
-import ImgObj from "./imgObj";
+import ImgObj from "./imgObj"; 
 import Polygon from "./Polygon";
 import Rect from "./rectangle";
 

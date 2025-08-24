@@ -38,7 +38,7 @@ ctx.lineTo(this.polygon[i].x,this.polygon[i].y);
 }
 ctx.closePath();
 ctx.fill();
-ctx.stroke();
+//ctx.stroke();
 ctx.restore();
 
 }

@@ -1,3 +1,5 @@
+import { createVector } from "./vector";
+import { Vector } from "./vector";
 export function lerp(A, B, t) {
     return A + (B - A) * t;
 }
@@ -31,7 +33,7 @@ export function polysIntersect(poly1, poly2) {
                 poly2[j],
                 poly2[(j + 1) % poly2.length]
             );
-            if (touch) {
+            if (touch) { 
                 return { point: touch, collide: true, line: { from: poly2[j], to: poly2[(j + 1) % poly2.length] } };
             }
         }
@@ -39,21 +41,21 @@ export function polysIntersect(poly1, poly2) {
     return { collide: false };
 }
 
-export function checkColl(player, poly, Iftrue = () => { }, Iffalse = () => { }) {
-    let side = polysIntersect(player, poly.point(world.camera));
+export function checkColl(player, poly, Iftrue = (vector) => { }, Iffalse = () => { }) {
+    let side = polysIntersect(player, poly);
     if (side.collide) {
         let sideA = Math.atan2(side.line.to.y - side.line.from.y, side.line.to.x - side.line.from.x)
         let normalA = Math.PI - (sideA + Math.PI / 2)
         let xx = Math.cos(-normalA) * 100
         let yy = Math.sin(-normalA) * 100
-        let p1 = createVector(side.point.x, side.point.y)
-        let p2 = createVector(side.point.x + xx, side.point.y + yy)
-        let v3 = Vector.sub(p2, p1)
-        v3.normalize()
-        world.player.vel.x = v3.x
-        world.player.vel.y = v3.y
-        world.player.collide = true
-        Iftrue()
+         let p1 = createVector(side.point.x, side.point.y)
+         let p2 = createVector(side.point.x + xx, side.point.y + yy)
+         let v3 = Vector.sub(p2, p1)
+         v3.normalize()
+        //  world.player.vel.x = v3.x
+        //  world.player.vel.y = v3.y
+        //  world.player.collide = true
+        Iftrue(v3)
         return true;
     } else {
         Iffalse()
