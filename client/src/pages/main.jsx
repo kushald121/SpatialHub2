@@ -8,6 +8,7 @@ import { useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import { distance } from "../../cdn/util";
 import { checkColl } from "../../cdn/util";
+import { useNavigate } from "react-router-dom";
 
 //-------------------------------------------------Socket Connection------------------------------------------------------------------------------------------
 const socket = io("http://localhost:3000", {
@@ -19,6 +20,7 @@ const Main = () => {
   const otherPlayers = useRef(new Map());
   const myIdRef = useRef(null);
   const roomId = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -122,81 +124,94 @@ const Main = () => {
       toast("User leave " + id);
     });
 
-function animation() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function animation() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  player.vel.x = 0;
-  player.vel.y = 0;
+      player.vel.x = 0;
+      player.vel.y = 0;
 
-  if (keys.w || keys.ArrowUp) {
-    player.vel.y = -speed;
-  } else if (keys.s || keys.ArrowDown) {
-    player.vel.y = speed;
-  }
+      if (keys.w || keys.ArrowUp) {
+        player.vel.y = -speed;
+      } else if (keys.s || keys.ArrowDown) {
+        player.vel.y = speed;
+      }
 
-  if (keys.a || keys.ArrowLeft) {
-    player.vel.x = -speed;
-  } else if (keys.d || keys.ArrowRight) {
-    player.vel.x = speed;
-  }
+      if (keys.a || keys.ArrowLeft) {
+        player.vel.x = -speed;
+      } else if (keys.d || keys.ArrowRight) {
+        player.vel.x = speed;
+      }
 
-  if (player.vel.x !== 0 && player.vel.y !== 0) {
-    const factor = Math.sqrt(0.5);
-    player.vel.x *= factor;
-    player.vel.y *= factor;
-  }
+      if (player.vel.x !== 0 && player.vel.y !== 0) {
+        const factor = Math.sqrt(0.5);
+        player.vel.x *= factor;
+        player.vel.y *= factor;
+      }
 
-  player.initialPo.X += player.vel.x;
-  player.initialPo.Y += player.vel.y;
+      player.initialPo.X += player.vel.x;
+      player.initialPo.Y += player.vel.y;
 
-  // --- Update camera ---
-  camera.x = player.initialPo.X - canvas.width / 2;
-  camera.y = player.initialPo.Y - canvas.height / 2;
+      // --- Update camera ---
+      camera.x = player.initialPo.X - canvas.width / 2;
+      camera.y = player.initialPo.Y - canvas.height / 2;
 
-  // --- Draw objects and check collisions ---
-  obj.forEach((o) => {
-    o.draw(ctx, camera, false);
+      // --- Draw objects and check collisions ---
+      obj.forEach((o) => {
+        o.draw(ctx, camera, false);
 
-    checkColl(player.point(), o.point(), (v3) => {
-      // Push player away if colliding
-      player.initialPo.X += v3.x * speed;
-      player.initialPo.Y += v3.y * speed;
-      player.collide = true;
-    });
-  });
+        
 
-  // --- Other players ---
-  for (const op of otherPlayers.current.values()) {
-    op.draw(ctx, camera, false);
-    if (distance(player.x, player.y, op.x, op.y) < 100) {
-      console.log("koi aa ya hai");
+        checkColl(player.point(), o.point(), (v3) => {
+          player.initialPo.X += v3.x * speed;
+          player.initialPo.Y += v3.y * speed;
+          player.collide = true;
+          switch (o.name) {
+          case "Halls":
+             navigate("/Hall");
+             break;
+          case "Mazes":
+             navigate("/Mazes");
+             break;
+          case "Offices":
+             navigate("/Offices");
+             break;
+          case "Ss":
+             navigate("/SnakeAndLadder");
+             break;
+          default:
+        }
+        });
+      });
+
+      // --- Other players ---
+      for (const op of otherPlayers.current.values()) {
+        op.draw(ctx, camera, false);
+        if (distance(player.x, player.y, op.x, op.y) < 100) {
+          console.log("koi aa ya hai");
+        }
+      }
+
+      //  img.draw(ctx,camera,false)
+
+      // --- Player update & draw ---
+      player.update();
+      player.draw(ctx, camera, false);
+
+      // --- Networking ---
+      if (
+        player.initialPo.X !== lastSent.x ||
+        player.initialPo.Y !== lastSent.y
+      ) {
+        lastSent = { x: player.initialPo.X, y: player.initialPo.Y };
+        if (roomId) {
+          socket.emit("player:move", { roomId: roomId.current, ...lastSent });
+        }
+      }
+
+      requestAnimationFrame(animation);
     }
-  }
 
-
-  //  img.draw(ctx,camera,false)
-
-  // --- Player update & draw ---
-  player.update();
-  player.draw(ctx, camera, false);
-
-
-  // --- Networking ---
-  if (
-    player.initialPo.X !== lastSent.x ||
-    player.initialPo.Y !== lastSent.y
-  ) {
-    lastSent = { x: player.initialPo.X, y: player.initialPo.Y };
-    if (roomId) {
-      socket.emit("player:move", { roomId: roomId.current, ...lastSent });
-    }
-  }
-
-  requestAnimationFrame(animation);
-}
-
-animation();
-
+    animation();
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
